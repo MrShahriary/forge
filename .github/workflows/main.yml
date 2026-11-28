@@ -21,12 +21,20 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
+      - name: Generate Debug Keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore "${RUNNER_TEMP}/debug.keystore" \
+            -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
         working-directory: ./forge
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug -Pandroid.debug.signingConfig.storeFile="${RUNNER_TEMP}/debug.keystore" -Pandroid.debug.signingConfig.storePassword=android -Pandroid.debug.signingConfig.keyAlias=androiddebugkey -Pandroid.debug.signingConfig.keyPassword=android
         working-directory: ./forge
 
       - name: Upload APK
