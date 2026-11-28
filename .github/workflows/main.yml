@@ -18,23 +18,27 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
-      - name: Generate Debug Keystore
+      - name: Generate Debug Keystore (حل مشکل کلید امضا)
         run: |
           keytool -genkeypair -v \
-            -keystore "${RUNNER_TEMP}/debug.keystore" \
+            -keystore debug.keystore \
             -storepass android -keypass android \
             -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
+        working-directory: ./forge
+
+      - name: Bypass Google Services error (حل مشکل فایل فایربیس)
+        run: |
+          sed -i 's/id("com.google.gms.google-services")//g' app/build.gradle.kts
+        working-directory: ./forge
 
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
         working-directory: ./forge
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug -Pandroid.debug.signingConfig.storeFile="${RUNNER_TEMP}/debug.keystore" -Pandroid.debug.signingConfig.storePassword=android -Pandroid.debug.signingConfig.keyAlias=androiddebugkey -Pandroid.debug.signingConfig.keyPassword=android
+        run: ./gradlew assembleDebug
         working-directory: ./forge
 
       - name: Upload APK
